@@ -24,7 +24,7 @@ export default function Sidebar({ chats, active, mobile, close, select, remove }
   return <aside className="sidebar flex flex-col">
     <div className="brand flex items-center">
       <SquareTerminal size={28} className="accent" aria-hidden />
-      <span>{first}<span className="accent">.dev</span></span>
+      <span>{first}<span className="accent">_Chaurasia</span></span>
       <button className="icon ml-auto" aria-label={mobile ? "Close menu" : "Collapse sidebar"} onClick={close}>
         {mobile ? <X /> : <PanelLeft />}
       </button>
