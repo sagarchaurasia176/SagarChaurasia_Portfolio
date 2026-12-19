@@ -37,7 +37,7 @@ export default function Sidebar({ chats, active, mobile, close, select, remove, 
   }
   return <aside className="sidebar flex flex-col">
     <div className="brand flex items-center">
-      <SquareCode className="mark" aria-hidden /> FolioChat
+      <SquareCode className="mark" aria-hidden />
       <button className="icon ml-auto" aria-label={mobile ? "Close menu" : "Collapse sidebar"} onClick={close}>
         {mobile ? <X /> : <PanelLeft />}
       </button>
