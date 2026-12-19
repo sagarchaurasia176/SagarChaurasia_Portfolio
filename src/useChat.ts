@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { dataLines, lookup, maxQuestion, type Cards, type ChatEvent, type Message } from "./chat"
 
-export type Turn = { question: string; answer: string; cards?: Cards; stopped?: boolean; error?: string }
+export type Turn = { question: string; answer: string; cards?: Cards; source?: "gemini" | "local"; stopped?: boolean; error?: string }
 export type Chat = { id: string; turns: Turn[] }
 
 const key = "portfolio-chats-v1"
@@ -69,7 +69,9 @@ export function useChat() {
     setActive(id)
     setBusy(true)
     const messages = history(turns, question)
-    let turn: Turn = { question, answer: "" }
+    // Profile cards are deterministic. Readers can browse them while Gemini streams.
+    const local = lookup(question, messages.at(-3)?.content)
+    let turn: Turn = { question, answer: "", cards: local.cards }
     function update(changes: Partial<Turn>) {
       if (abort.signal.aborted) return
       turn = { ...turn, ...changes }
@@ -78,31 +80,31 @@ export function useChat() {
     }
     update({})
     try {
+      if (local.localOnly) {
+        update({ answer: local.text, source: "local" })
+        return
+      }
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        signal: abort.signal,
+        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(20000)]),
         body: JSON.stringify({ messages }),
       })
-      if ([400, 413, 429].includes(response.status)) {
-        update({ error: response.status === 429 ? "Too many messages. Please try again in a few minutes." : "Please shorten your question or start a new chat." })
-        return
-      }
       if (!response.ok || !response.body || !response.headers.get("content-type")?.includes("text/event-stream")) throw new Error()
       for await (const line of dataLines(response.body)) {
         const event: ChatEvent = JSON.parse(line)
         if ("reset" in event) update({ answer: "" })
         if ("delta" in event) update({ answer: turn.answer + event.delta })
         if ("done" in event) {
-          update({ cards: event.cards })
+          if (!turn.answer.trim()) throw new Error("Empty answer")
+          update({ cards: event.cards, source: event.source })
           return
         }
       }
       throw new Error("Incomplete stream")
     } catch {
       if (abort.signal.aborted) return
-      const local = lookup(question, messages.at(-3)?.content)
-      update({ answer: local.text, cards: local.cards })
+      update({ answer: local.text, cards: local.cards, source: "local" })
     } finally {
       if (controller.current === abort) {
         controller.current = null

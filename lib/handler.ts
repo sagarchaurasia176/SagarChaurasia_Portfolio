@@ -1,5 +1,4 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
-import { setTimeout as delay } from "node:timers/promises"
 import { z } from "zod"
 import { lookup, maxQuestion, type ChatEvent } from "../src/chat.ts"
 import { providers } from "./llm.ts"
@@ -19,7 +18,7 @@ async function readBody(req: IncomingMessage) {
   let length = 0
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     length += chunk.length
-    if (length > 128 * 1024) {
+    if (length > 512 * 1024) {
       req.resume()
       throw new Error("Request too large")
     }
@@ -58,7 +57,7 @@ export function createChat(config: Config) {
       return fail(429, "Too many messages. Please try again in a few minutes.")
     }
     const body = await readBody(req).catch(() => null)
-    if (!body) return fail(400, "Send a question between 1 and 500 characters with valid chat history.")
+    if (!body) return fail(400, `Send a question between 1 and ${maxQuestion} characters with valid chat history.`)
     const { messages } = body
     const reply = lookup(messages.at(-1)!.content, messages.at(-3)?.content)
     const client = new AbortController()
@@ -73,11 +72,11 @@ export function createChat(config: Config) {
     let answered = false
     if (config.GEMINI_API_KEY && !reply.localOnly) {
       try {
-        const signal = AbortSignal.any([client.signal, AbortSignal.timeout(20000)])
-        for await (const delta of providers[config.LLM_PROVIDER](messages, config, signal, !!reply.cards)) {
+        const signal = AbortSignal.any([client.signal, AbortSignal.timeout(15000)])
+        for await (const delta of providers[config.LLM_PROVIDER](messages, config, signal, reply.cards)) {
           if (client.signal.aborted) return
           send({ delta })
-          answered = true
+          if (delta.trim()) answered = true
         }
       } catch {
         if (client.signal.aborted) return
@@ -89,10 +88,9 @@ export function createChat(config: Config) {
       for (const delta of reply.text.match(/\S+\s*/g) ?? []) {
         if (client.signal.aborted) return
         send({ delta })
-        await delay(28)
       }
     }
-    send({ done: true, cards: reply.cards })
+    send({ done: true, cards: reply.cards, source: answered ? "gemini" : "local" })
     res.end()
   }
 }

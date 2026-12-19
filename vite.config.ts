@@ -4,12 +4,12 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
-import { configuration } from "./lib/config.ts"
+import { serverConfig } from "./lib/config.ts"
 import { createChat } from "./lib/handler.ts"
 import { aboutPage, metadata } from "./server/pages.ts"
 
 function installRoutes(server: ViteDevServer | PreviewServer) {
-  const chat = createChat(configuration(loadEnv(server.config.mode, process.cwd(), "")))
+  const chat = createChat(serverConfig(loadEnv(server.config.mode, process.cwd(), "")))
   server.middlewares.use("/api/chat", chat)
   server.middlewares.use("/about", (_req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8")

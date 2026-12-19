@@ -1,4 +1,12 @@
 import { z } from "zod"
+import { existsSync, readFileSync } from "node:fs"
+import { parse } from "dotenv"
+
+// A blank entry in a local template should not shadow a configured key.
+export function serverConfig(env: NodeJS.ProcessEnv) {
+  const defaults = existsSync(".env") ? parse(readFileSync(".env")) : {}
+  return configuration({ ...defaults, ...env, GEMINI_API_KEY: env.GEMINI_API_KEY?.trim() || defaults.GEMINI_API_KEY })
+}
 
 const schema = z.object({
   GEMINI_API_KEY: z.string().trim().optional(),

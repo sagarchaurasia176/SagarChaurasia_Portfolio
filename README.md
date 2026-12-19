@@ -22,11 +22,17 @@ Open the local URL printed by Vite. No key is required for the built-in profile 
 
 Keep credentials in the hosting environment or ignored `.env.local`. Never use a `VITE_` prefix for secrets. The original tracked `.env` contains a legacy contact-form variable that this app no longer uses. Keep private settings out of that file. Startup validation reports invalid field names without printing their values.
 
+## Voice input
+
+Tap the microphone to dictate one question in English. Speech appears in the draft after any existing text. Pause or tap the square to finish, review the draft, then press Send or Enter. Typing stops dictation and keeps the edit.
+
+Dictation uses the browser’s [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) on localhost or HTTPS. It requires browser support and microphone permission. The browser may process audio through its own online service. FolioChat sends only the submitted text and recent conversation to its chat endpoint.
+
 ## Editing the portfolio
 
 1. Edit [src/data/profile.ts](src/data/profile.ts). Add a verified fact to the appropriate field or append a project or job. Use unique project and company names because saved chats reference them. Everything in this file is public.
 2. For a new topic, update `lookup` in [src/chat.ts](src/chat.ts) with keywords and a response that reads the new data. For example, adding a skill to an existing category already makes it available in stack answers. Add matching tests in [tests/chat.test.ts](tests/chat.test.ts).
-3. Rebuild to update the static HTML and metadata. Search the profile for `TODO` to find unconfirmed details.
+3. Put featured work in `personalProjects` in display order. Freelance work and internships come from each job’s `category`. Rebuild to update the static HTML and metadata.
 
 ## Chat behavior
 
@@ -38,7 +44,7 @@ Press Enter to send, Shift+Enter for a newline and Ctrl/Cmd+K for a new chat. Hi
 {"messages":[{"role":"user","content":"Tell me about WallX"}]}
 ```
 
-Messages alternate roles and end with a user question. The client sends up to four prior exchanges and the current question. Zod caps the request at ten messages and 500 characters per question. The server streams JSON in SSE data lines with `delta`, optional `reset` on interruption, then `done` with optional card names. Stop cancels the request. Gemini receives the public profile and recent conversation, with a 768-token output limit and a 20-second timeout. A missing key or provider failure activates keyword matching. A missing API route also triggers the browser fallback. Validation and rate-limit errors are shown directly.
+Messages alternate roles and end with a user question. The client sends up to four prior exchanges and the current question. Zod caps the request at ten messages and 12,000 characters per question. The server streams JSON in SSE data lines with `delta`, optional `reset` on interruption, then `done` with optional card names. Stop cancels the request. Gemini receives the public profile and recent conversation, with a 3,072-token output limit and a 15-second timeout. A missing key or incomplete provider answer activates local profile matching. The browser can also answer locally if the route fails, times out or reaches its rate limit.
 
 To add a provider, implement the async generator signature in [lib/llm.ts](lib/llm.ts), register it there, extend the schema in [lib/config.ts](lib/config.ts), and update the environment template and tests.
 

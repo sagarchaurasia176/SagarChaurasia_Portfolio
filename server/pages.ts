@@ -24,11 +24,10 @@ export function aboutPage() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${metadata(true)}
 <style>
-  body{font:1rem/1.65 system-ui;margin:3rem auto;padding:0 1.3rem;max-width:46rem;color:#20243c}
-  a{color:#374ac2;text-underline-offset:.2em} h1,h2,h3{line-height:1.2;margin-bottom:.5rem}
+  body{font:1rem/1.65 system-ui;margin:3rem auto;padding:0 1.3rem;max-width:46rem;background:#000;color:#edf0ff}
+  a{color:#76edb4;text-underline-offset:.2em} h1,h2,h3{line-height:1.2;margin-bottom:.5rem}
   h2{border-top:1px solid #aab2cc66;margin-top:2rem;padding-top:1.4rem}
   article{margin:1.6rem 0} p{margin:.5rem 0} nav{display:flex;flex-wrap:wrap;gap:1rem}
-  @media(prefers-color-scheme:dark){body{background:#101222;color:#edf0ff}a{color:#abbfff}}
 </style></head><body>
 <a href="/">← Portfolio chat</a>
 <main><h1>${escape(p.name)}</h1>

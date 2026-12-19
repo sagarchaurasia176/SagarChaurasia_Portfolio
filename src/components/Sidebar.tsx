@@ -1,14 +1,8 @@
-import { ArrowUpRight, Download, FileText, Github, Globe, Linkedin, Mail, MessageSquare, PanelLeft, Plus, SquareTerminal, Trash2, X } from "lucide-react"
+import { useState, type RefObject } from "react"
+import { ArrowUpRight, BriefcaseBusiness, FileText, FolderKanban, Github, House, Layers3, Linkedin, Mail, MessageSquare, PanelLeft, Plus, Search, SquareCode, Trash2, UserRound, X } from "lucide-react"
 import { profile } from "../data/profile"
 import type { Chat } from "../useChat"
-
-const links = [
-  { icon: FileText, text: "Resume", href: profile.links.resume },
-  { icon: Github, text: "GitHub", href: profile.links.github },
-  { icon: Linkedin, text: "LinkedIn", href: profile.links.linkedin },
-  { icon: Mail, text: "Email", href: "mailto:" + profile.email },
-  { icon: Globe, text: "Live portfolio", href: profile.links.portfolio },
-]
+import { Avatar } from "./ProfileCard"
 
 interface Props {
   chats: Chat[]
@@ -17,49 +11,78 @@ interface Props {
   close: () => void
   select: (id?: string) => void
   remove: (id: string) => void
+  search: RefObject<HTMLInputElement | null>
+  send: (question: string) => void
+  resume: () => void
+  busy: boolean
 }
 
-export default function Sidebar({ chats, active, mobile, close, select, remove }: Props) {
-  const first = profile.name.split(" ")[0]
+export default function Sidebar({ chats, active, mobile, close, select, remove, search, send, resume, busy }: Props) {
+  const [query, setQuery] = useState("")
+  const term = query.trim().toLowerCase()
+  const items = [
+    [House, "Home", () => select()],
+    [UserRound, "About", () => send("Tell me about yourself")],
+    [FolderKanban, "Projects", () => send("Show me your best projects")],
+    [BriefcaseBusiness, "Experience", () => send("What’s your work experience?")],
+    [Layers3, "Tech stack", () => send("What’s your tech stack?")],
+    [FileText, "Resume", resume],
+    [Mail, "Contact", () => send("How can I contact you?")],
+  ] as const
+  const visible = items.filter(([, label]) => label.toLowerCase().includes(term))
+  const filtered = chats.filter(c => c.turns.some(t => (t.question + " " + t.answer).toLowerCase().includes(term)))
+  function choose(action: () => void) {
+    setQuery("")
+    action()
+  }
   return <aside className="sidebar flex flex-col">
     <div className="brand flex items-center">
-      <SquareTerminal size={28} className="accent" aria-hidden />
-      <span>{first}<span className="accent">_Chaurasia</span></span>
+      <SquareCode className="mark" aria-hidden /> FolioChat
       <button className="icon ml-auto" aria-label={mobile ? "Close menu" : "Collapse sidebar"} onClick={close}>
         {mobile ? <X /> : <PanelLeft />}
       </button>
     </div>
-    <button className="new flex items-center gap-3" onClick={() => select()}>
-      <Plus size={19} /> New chat
-      {!mobile && <kbd className="ml-auto">Ctrl K</kbd>}
-    </button>
+    <button className="new" onClick={() => choose(() => select())}><Plus /> New chat</button>
+    <label className="search"><Search /><input ref={search} type="search" aria-label="Search portfolio and chats" placeholder="Search"
+      value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => {
+        if (e.key === "Escape" && query) { e.preventDefault(); setQuery("") }
+        if (e.key === "Enter" && term) {
+          if (visible.length) { if (!busy) choose(visible[0][2]) }
+          else if (filtered.length) choose(() => select(filtered[0].id))
+        }
+      }} />
+      {!mobile && !query && <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} K</kbd>}
+    </label>
     <div className="side-content min-h-0 overflow-y-auto flex-1">
-      <nav aria-label="Quick links">
-        <h2>Quick links</h2>
-        {links.map(({ icon: Icon, text, href }, index) =>
-          <a key={text} href={href} target={href.startsWith("mailto:") ? undefined : "_blank"} rel="noreferrer">
-            <Icon size={18} />{text}
-            {index === 0 ? <Download size={15} className="ml-auto" /> : <ArrowUpRight size={15} className="ml-auto" />}
-          </a>)}
-      </nav>
+      {!!visible.length && <nav aria-label="Portfolio">
+        <h2>Pinned</h2>
+        {visible.map(([Icon, label, action]) =>
+          <button key={label} aria-current={label === "Home" && !active ? "page" : undefined}
+            disabled={busy && label !== "Home" && label !== "Resume"} onClick={() => choose(action)}>
+            <Icon />{label}
+          </button>)}
+      </nav>}
       <section aria-label="Chat history">
-        <h2>Recent chats</h2>
-        {!chats.length && <p>No chats yet</p>}
-        {chats.map(chat => {
+        <h2>Recent</h2>
+        {!filtered.length && <p>{term ? "No matching conversations." : "Your conversations will appear here."}</p>}
+        {filtered.map(chat => {
           const label = chat.turns[0].question
           return <div className="history flex items-center" key={chat.id} data-selected={active === chat.id}>
-            <button className="flex items-center gap-3 flex-1 min-w-0" title={label} aria-current={active === chat.id} onClick={() => select(chat.id)}>
-              <MessageSquare size={16} className="shrink-0" /><span className="truncate">{label}</span>
+            <button className="flex-1 min-w-0" title={label} aria-current={active === chat.id} onClick={() => choose(() => select(chat.id))}>
+              <MessageSquare /><span className="truncate">{label}</span>
             </button>
             <button className="icon" aria-label={"Delete chat " + label} onClick={() => remove(chat.id)}><Trash2 /></button>
           </div>
         })}
       </section>
     </div>
-    <a className="profile flex items-center gap-3" href="/about" title="About Sagar">
-      <span className="monogram">{profile.name.split(" ").map(n => n[0]).join("")}</span>
-      <span>{profile.name}<small className="block">{profile.title}</small></span>
+    <a className="profile flex items-center" href="/about" title="About Sagar">
+      <Avatar /><span>{profile.name}<small className="block">{profile.title}</small></span>
       <ArrowUpRight size={16} className="ml-auto" />
     </a>
+    <div className="social">
+      <a href={profile.links.github} target="_blank" rel="noreferrer"><Github />GitHub</a>
+      <a href={profile.links.linkedin} target="_blank" rel="noreferrer"><Linkedin />LinkedIn</a>
+    </div>
   </aside>
 }
